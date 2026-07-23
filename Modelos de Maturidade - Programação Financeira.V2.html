@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Programação Financeira — Diagnóstico de Maturidade</title>
+<style>
+:root{
+  --bg:#F7F8FA;--sf:#FFFFFF;--sf2:#F3F4F6;--bd:#E5E7EB;
+  --ac:#155DFC;--acl:#DBEAFE;--acd:#0B3FB0;
+  --tx:#101828;--tx2:#364153;--mt:#6A7282;
+  --gn:#059669;--gnb:#D1FAE5;--wn:#D97706;--wnb:#FEF3C7;--dn:#DC2626;--dnb:#FEE2E2;
+  --ink:#0E1116;--ink2:#1B2027;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;z-index:100;background:var(--sf);border-bottom:1px solid var(--bd);padding:0 1.4rem;display:flex;align-items:center;gap:1rem;height:54px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.logo{font-weight:700;font-size:.86rem;color:var(--tx);display:flex;align-items:center;gap:.5rem;white-space:nowrap}
+.logo-i{width:28px;height:28px;background:var(--ac);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.logo-i svg{width:15px;height:15px}
+.logo small{color:var(--mt);font-weight:500;font-size:.62rem;margin-left:.15rem}
+.tabs{display:flex;gap:.15rem;margin-left:auto;flex-wrap:wrap}
+.tab{padding:.35rem .7rem;border-radius:5px;border:1px solid transparent;background:none;color:var(--mt);font-family:inherit;font-size:.7rem;cursor:pointer;transition:all .12s;font-weight:600}
+.tab:hover{color:var(--tx);background:var(--sf2)}
+.tab.on{background:var(--acl);color:var(--acd);border-color:rgba(21,93,252,.18)}
+.tab:disabled{opacity:.4;cursor:not-allowed}
+.tab:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+main{padding:1.1rem 1.4rem 2.5rem;max-width:1180px;margin:0 auto}
+.pg{display:none;animation:fi .22s ease}.pg.on{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.hero{display:grid;grid-template-columns:minmax(240px,360px) 1fr;gap:0;border-radius:10px;overflow:hidden;margin-bottom:.9rem;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.hero-l{background:var(--ink);color:#fff;padding:1.2rem 1.3rem;display:flex;flex-direction:column;justify-content:center}
+.hero-l .step{font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:#7C8698;font-weight:700;margin-bottom:.5rem}
+.hero-l h1{font-size:1.24rem;line-height:1.26;font-weight:700;letter-spacing:-.01em}
+.hero-l h1 .hl{background:var(--ac);color:#fff;padding:0 .18em;border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hero-r{background:var(--ink2);color:#C7CDD6;padding:1.2rem 1.4rem;display:flex;flex-direction:column;justify-content:center;font-size:.8rem;line-height:1.58}
+.hero-r .eq{font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:.76rem;color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:6px;padding:.5rem .7rem;margin-top:.6rem;letter-spacing:.01em}
+.hero-r .eq b{color:#7FB0FF;font-weight:600}
+
+.cd{background:var(--sf);border:1px solid var(--bd);border-radius:9px;padding:1rem 1.1rem;box-shadow:0 1px 2px rgba(0,0,0,.02);margin-bottom:.8rem}
+.ct{font-weight:700;font-size:.68rem;color:var(--tx2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.75rem;display:flex;align-items:center;gap:.4rem}
+.dot{width:6px;height:6px;border-radius:2px;background:var(--ac)}
+.dot-k{background:var(--ink)}
+.note{font-size:.76rem;color:var(--tx2);line-height:1.6}
+.note b{color:var(--tx)}
+
+.dim-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.dim-card{background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:.8rem .9rem;border-left:3px solid var(--ac)}
+.dim-card h3{font-size:.82rem;font-weight:700;color:var(--tx);margin-bottom:.25rem}
+.dim-card p{font-size:.68rem;color:var(--mt);line-height:1.5}
+
+.lvl{border:1px solid var(--bd);border-radius:8px;margin-bottom:.5rem;overflow:hidden;background:var(--sf)}
+.lvl-head{display:flex;align-items:center;gap:.7rem;padding:.7rem .85rem;cursor:pointer;user-select:none;transition:background .12s}
+.lvl-head:hover{background:var(--sf2)}
+.lvl-num{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9rem;flex-shrink:0}
+.lvl-ttl{font-weight:700;font-size:.86rem;color:var(--tx)}
+.lvl-tag{font-size:.58rem;color:var(--mt);text-transform:uppercase;letter-spacing:.05em;font-weight:700;margin-top:.05rem}
+.lvl-chev{margin-left:auto;color:var(--mt);transition:transform .18s;font-size:.7rem}
+.lvl.open .lvl-chev{transform:rotate(90deg)}
+.lvl-body{max-height:0;overflow:hidden;transition:max-height .28s ease}
+.lvl.open .lvl-body{max-height:260px}
+.lvl-inner{padding:0 .85rem .85rem 3.35rem;font-size:.74rem;color:var(--tx2);line-height:1.6}
+
+.btn{appearance:none;border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:.8rem;padding:.7rem 1.3rem;border-radius:7px;transition:all .13s}
+.btn-primary{background:var(--ac);color:#fff}
+.btn-primary:hover{background:var(--acd)}
+.btn-primary:disabled{background:#B7BEC5;cursor:not-allowed}
+.btn-ghost{background:var(--sf);color:var(--tx2);border:1px solid var(--bd)}
+.btn-ghost:hover{border-color:var(--ac);color:var(--ac)}
+.btn-row{display:flex;gap:.6rem;margin-top:1rem;flex-wrap:wrap}
+
+/* theory tab */
+.quote{background:var(--sf2);border-left:3px solid var(--ac);border-radius:0 7px 7px 0;padding:.85rem 1rem;margin:.6rem 0}
+.quote p{font-size:.82rem;color:var(--tx);line-height:1.62;font-style:italic}
+.quote .src{display:block;font-style:normal;margin-top:.45rem;font-size:.62rem;color:var(--mt);font-weight:600}
+.theory-lead{font-size:.82rem;color:var(--tx2);line-height:1.62;margin-bottom:.3rem}
+.theory-lead b{color:var(--tx)}
+.reflist{list-style:none;margin-top:.4rem}
+.reflist li{font-size:.66rem;color:var(--mt);line-height:1.55;padding:.2rem 0 .2rem .9rem;position:relative}
+.reflist li:before{content:"—";position:absolute;left:0;color:var(--ac)}
+
+/* quiz */
+.qtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem}
+.qtop .qd{font-size:.62rem;color:var(--ac);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.qtop .qc{font-size:.62rem;color:var(--mt);font-weight:600}
+.prog{height:4px;background:var(--bd);border-radius:2px;margin-bottom:1rem;overflow:hidden}
+.prog>div{height:100%;background:var(--ac);width:0;transition:width .3s ease}
+.qtext{font-size:1.05rem;font-weight:700;color:var(--tx);margin-bottom:1rem;line-height:1.35}
+.opts{display:flex;flex-direction:column;gap:.5rem}
+.opt{display:flex;gap:.7rem;align-items:flex-start;padding:.7rem .85rem;border:1px solid var(--bd);background:var(--sf2);border-radius:7px;cursor:pointer;transition:all .12s}
+.opt:hover{border-color:var(--ac);background:#fff}
+.opt.sel{border-color:var(--ac);background:var(--acl)}
+.opt .lv{width:22px;height:22px;border-radius:50%;background:var(--sf);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:800;color:var(--mt);flex-shrink:0;margin-top:.05rem}
+.opt.sel .lv{background:var(--ac);color:#fff;border-color:var(--ac)}
+.opt .ot{font-size:.8rem;color:var(--tx2);line-height:1.45}
+.opt.sel .ot{color:var(--tx)}
+
+/* result */
+.res-badge{display:flex;align-items:center;gap:1.1rem;margin-bottom:.5rem}
+.res-circ{width:76px;height:76px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:2rem;flex-shrink:0}
+.res-badge .rl{font-size:.62rem;color:var(--ac);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.res-badge h2{font-size:1.5rem;color:var(--tx);letter-spacing:-.01em;margin-top:.1rem}
+.res-badge .rt{font-size:.68rem;color:var(--mt);font-weight:600;margin-top:.15rem}
+.dim-break{margin:.4rem 0}
+.db-row{display:grid;grid-template-columns:210px 1fr 42px;align-items:center;gap:.8rem;padding:.5rem 0;border-bottom:1px solid var(--bd)}
+.db-row:last-child{border-bottom:none}
+.db-name{font-size:.78rem;font-weight:600;color:var(--tx2)}
+.db-name .flag{display:inline-block;margin-left:.4rem;font-size:.52rem;color:var(--dn);letter-spacing:.04em;font-weight:800;vertical-align:middle}
+.db-track{height:9px;background:var(--sf2);border:1px solid var(--bd);border-radius:5px;overflow:hidden}
+.db-fill{height:100%;border-radius:4px}
+.db-lv{font-size:.76rem;font-weight:700;color:var(--tx);text-align:right;font-variant-numeric:tabular-nums}
+
+@media (max-width:720px){
+  .hero{grid-template-columns:1fr}
+  .dim-grid{grid-template-columns:1fr}
+  .db-row{grid-template-columns:120px 1fr 36px;gap:.5rem}
+  .res-badge h2{font-size:1.25rem}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-i"><svg viewBox="0 0 18 18" fill="none"><path d="M3 13L6 8L10 11L14 5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="5" r="1.6" fill="#fff"/></svg></div>
+    Programação Financeira <small>Diagnóstico de Maturidade</small>
+  </div>
+  <div class="tabs">
+    <button class="tab on" id="tab-intro" onclick="nav('intro')">Sobre o diagnóstico</button>
+    <button class="tab" id="tab-theory" onclick="nav('theory')">Base teórica</button>
+    <button class="tab" id="tab-quiz" onclick="nav('quiz')">Questionário</button>
+    <button class="tab" id="tab-result" onclick="nav('result')" disabled>Resultado</button>
+  </div>
+</header>
+
+<main>
+
+<!-- INTRO -->
+<div class="pg on" id="pg-intro">
+  <div class="hero">
+    <div class="hero-l">
+      <div class="step">Autoavaliação · 5 dimensões · 5 níveis</div>
+      <h1>Em que <span class="hl">estágio</span> está a Programação Financeira do seu Estado?</h1>
+    </div>
+    <div class="hero-r">
+      Uma linha de caixa previsível não nasce pronta — ela evolui em estágios. Este diagnóstico posiciona o Estado em um dos cinco níveis de maturidade, com base em critérios reconhecidos pela literatura internacional de gestão de caixa pública.
+      <div class="eq"><b>Nível geral</b> = a dimensão mais frágil entre as cinco</div>
+    </div>
+  </div>
+
+  <div class="cd">
+    <div class="ct"><span class="dot dot-k"></span>Os critérios avaliados</div>
+    <p class="note" style="margin-bottom:.85rem">O diagnóstico observa cinco dimensões que, juntas, determinam a maturidade da Programação Financeira. São 20 perguntas — cerca de 8 a 10 minutos. Escolha, em cada uma, a frase que mais se aproxima da situação <b>atual</b> do Estado, não da desejada.</p>
+    <div class="dim-grid">
+      <div class="dim-card"><h3>Metodologia e Previsão</h3><p>Como os limites são calculados e como o caixa é projetado — horizonte, abordagem e uso de modelos.</p></div>
+      <div class="dim-card"><h3>Dados e Tecnologia</h3><p>O grau de integração das bases, a frequência de atualização e a automação do cálculo.</p></div>
+      <div class="dim-card"><h3>Gestão de Liquidez</h3><p>Como o risco de liquidez é gerido: colchão de caixa, tratamento da incerteza e instrumentos.</p></div>
+      <div class="dim-card"><h3>Governança e Processos</h3><p>Papéis definidos, integração caixa–dívida, normativo e rotina de revisão.</p></div>
+      <div class="dim-card"><h3>Cultura e Conhecimento</h3><p>Se o conhecimento está institucionalizado ou depende de pessoas específicas.</p></div>
+    </div>
+    <p class="note" style="margin-top:.75rem;font-size:.66rem;color:var(--mt)">Os critérios são fundamentados na literatura de gestão de caixa pública (OCDE, FMI, PEFA). Veja a aba <b>Base teórica</b> para as referências.</p>
+  </div>
+
+  <div class="cd">
+    <div class="ct"><span class="dot"></span>Os cinco níveis de maturidade <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--mt);margin-left:.3rem">— toque para expandir</span></div>
+    <div id="levels-accordion"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="startQuiz()">Iniciar diagnóstico →</button>
+  </div>
+</div>
+
+<!-- THEORY -->
+<div class="pg" id="pg-theory">
+  <div class="hero">
+    <div class="hero-l">
+      <div class="step">Fundamentação · OCDE · FMI · PEFA</div>
+      <h1>Por que a <span class="hl">previsão de caixa</span> é o coração da gestão financeira</h1>
+    </div>
+    <div class="hero-r">
+      Os níveis deste diagnóstico não vêm de percepção empírica: espelham os eixos que a literatura internacional usa para comparar a maturidade da gestão de caixa entre países.
+    </div>
+  </div>
+
+  <div class="cd">
+    <div class="ct"><span class="dot dot-k"></span>O objetivo central: evitar a falha de pagamento</div>
+    <p class="theory-lead">Toda a gestão de caixa pública existe para um único fim — assegurar que o governo honre suas obrigações no prazo. É esse objetivo que organiza previsão, colchão de liquidez e gestão de passivos como um sistema coordenado.</p>
+    <div class="quote">
+      <p>“O objetivo primário da gestão de risco de liquidez é evitar o risco de o governo não cumprir suas obrigações de pagamento no prazo e integralmente.”</p>
+      <span class="src">OCDE (2025), Managing Government Cash: A Review of Practices in OECD Countries — Cap. 3, Liquidity risk management and policy</span>
+    </div>
+  </div>
+
+  <div class="cd">
+    <div class="ct"><span class="dot"></span>A previsão parte do caixa — em três horizontes</div>
+    <p class="theory-lead">A prática madura não trabalha com um horizonte único. Ela combina previsões de curto, médio e longo prazo, cada uma com um propósito distinto — a de curto prazo orienta a operação diária; a de longo prazo, o financiamento anual.</p>
+    <div class="quote">
+      <p>“A maioria dos governos produz previsões de curto, médio e longo prazo, sendo que a primeira orienta as decisões diárias de gestão de caixa e a última informa as necessidades anuais de financiamento.”</p>
+      <span class="src">OCDE (2025) — Cap. 2, Cash flow forecasting</span>
+    </div>
+    <p class="theory-lead" style="margin-top:.7rem">O detalhamento aumenta conforme a data se aproxima, num processo contínuo de revisão — a chamada previsão <i>rolling</i>, que ajusta as projeções a cada nova informação.</p>
+    <div class="quote">
+      <p>“O planejamento de caixa é inerentemente dinâmico, com previsões continuamente atualizadas em maior resolução à medida que novas informações surgem.”</p>
+      <span class="src">OCDE (2025) — Cap. 2, seção 2.4</span>
+    </div>
+  </div>
+
+  <div class="cd">
+    <div class="ct"><span class="dot"></span>O que separa os estágios: modelos e tratamento da incerteza</div>
+    <p class="theory-lead">A OCDE observa que a diferença de maturidade entre países está sobretudo na execução — no uso, ou não, de modelos estatísticos e de análise de cenários para lidar com a incerteza dos fluxos.</p>
+    <div class="quote">
+      <p>“Alguns países usam modelos estatísticos avançados ou análise de cenários para refinar as previsões e endereçar incertezas, enquanto outros dependem principalmente de tendências históricas e de dados fornecidos por outros órgãos.”</p>
+      <span class="src">OCDE (2025) — Executive summary / Cap. 2</span>
+    </div>
+    <p class="theory-lead" style="margin-top:.7rem">Em cerca de metade dos países pesquisados a equipe de caixa ainda não usa nenhum modelo estatístico — o que confirma que a automação preditiva é um estágio avançado, não um pré-requisito básico.</p>
+    <div class="quote">
+      <p>“Em cerca de metade dos países, a equipe de gestão de caixa não usa nenhum modelo estatístico; na outra metade, modelos são usados para prever fluxos futuros e desagregar fluxos fiscais em janelas de tempo menores.”</p>
+      <span class="src">OCDE (2025) — Cap. 2, seção 2.5.1, Modelling</span>
+    </div>
+  </div>
+
+  <div class="cd">
+    <div class="ct"><span class="dot"></span>O colchão de liquidez é instrumento de risco, não sobra</div>
+    <p class="theory-lead">O buffer de caixa não é um saldo casual: é a principal ferramenta para absorver o erro de previsão e a volatilidade dos fluxos, calibrado conforme o nível de incerteza de cada exercício.</p>
+    <div class="quote">
+      <p>“A incerteza dos fluxos de caixa é mais comumente gerida por meio de políticas de liquidez (por exemplo, colchões de caixa), mas alguns países usam métodos mais avançados — premissas conservadoras, testes de estresse, análise de cenários e intervalos de confiança.”</p>
+      <span class="src">OCDE (2025) — Cap. 2, seção 2.5.2</span>
+    </div>
+  </div>
+
+  <div class="cd">
+    <div class="ct"><span class="dot"></span>Caixa e dívida: uma função, não duas</div>
+    <p class="theory-lead">Um sinal de maturidade institucional é a articulação entre a gestão de caixa e a gestão da dívida. A literatura documenta que, em muitos países, essa função é integrada dentro do mesmo escritório.</p>
+    <div class="quote">
+      <p>“Alguns países têm equipes dedicadas de gestão de caixa, enquanto outros integram essa função a escritórios mais amplos de gestão da dívida (DMOs) ou ao próprio Tesouro.”</p>
+      <span class="src">OCDE (2025) — Cap. 1, Contextual and institutional factors</span>
+    </div>
+  </div>
+
+  <div class="cd">
+    <div class="ct"><span class="dot dot-k"></span>Referências</div>
+    <ul class="reflist">
+      <li>OCDE (2025). <i>Managing Government Cash: A Review of Practices in OECD Countries</i>. OECD Publishing, Paris.</li>
+      <li>OCDE (2014). <i>Managing Government Cash: A Good Practice Framework</i>. OECD Publishing, Paris.</li>
+      <li>FMI. <i>Cash Planning and Management</i>, in Guide on Public Expenditure Management. Washington, DC.</li>
+      <li>PEFA Secretariat (2016). <i>PEFA Framework for Assessing Public Financial Management</i>. Washington, DC.</li>
+      <li>Banco Mundial (2020). <i>Forecasting and Targeting Government Cash Balances</i>.</li>
+    </ul>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="startQuiz()">Iniciar diagnóstico →</button>
+    <button class="btn btn-ghost" onclick="nav('intro')">← Voltar ao início</button>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="pg" id="pg-quiz">
+  <div class="hero">
+    <div class="hero-l">
+      <div class="step">Questionário · <span id="q-dim-step">Metodologia e Previsão</span></div>
+      <h1>Escolha a frase que <span class="hl">descreve hoje</span></h1>
+    </div>
+    <div class="hero-r">
+      Responda pela realidade atual, mesmo que ainda esteja em construção. O nível geral será definido pela dimensão mais frágil — a mesma lógica da Programação Financeira, que executa sempre dentro do limite mais restritivo.
+    </div>
+  </div>
+
+  <div class="cd">
+    <div class="qtop">
+      <span class="qd" id="q-dim">Metodologia e Previsão</span>
+      <span class="qc" id="q-count">Pergunta 1 de 20</span>
+    </div>
+    <div class="prog"><div id="prog-fill"></div></div>
+    <div class="qtext" id="q-text">—</div>
+    <div class="opts" id="q-opts"></div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="btn-back" onclick="prevQ()">← Voltar</button>
+      <button class="btn btn-primary" id="btn-next" onclick="nextQ()" disabled>Avançar →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="pg" id="pg-result">
+  <div class="cd">
+    <div class="res-badge">
+      <div class="res-circ" id="r-num">–</div>
+      <div>
+        <div class="rl">Nível de maturidade</div>
+        <h2 id="r-name">—</h2>
+        <div class="rt" id="r-tag">—</div>
+      </div>
+    </div>
+    <p class="note" id="r-desc" style="margin-top:.6rem">—</p>
+  </div>
+
+  <div class="cd">
+    <div class="ct"><span class="dot dot-k"></span>Maturidade por dimensão</div>
+    <div class="dim-break" id="r-break"></div>
+    <p class="note" style="margin-top:.7rem;font-size:.66rem;color:var(--mt)">A dimensão marcada define o nível geral: é o elo mais frágil e, por isso, o ponto de partida da evolução.</p>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="restart()">↺ Refazer diagnóstico</button>
+  </div>
+</div>
+
+</main>
+
+<script>
+const DIMENSIONS = [
+  { key:"metodologia", name:"Metodologia e Previsão", questions:[
+    { text:"Como são definidos os limites de pagamento hoje?", options:[
+      "Não há limites definidos previamente; cada pagamento é decidido conforme a necessidade e o caixa do momento, sem critério explícito.",
+      "Existem tentativas pontuais de estimar limites, mas sem um método consistente ou aplicado de forma recorrente.",
+      "Existe uma metodologia formal de cálculo, considerando meta fiscal e capacidade financeira, aplicada em planilha.",
+      "A metodologia é aplicada de forma recorrente, integrada a bases estruturadas, com revisão periódica dos parâmetros.",
+      "Os limites são calculados de forma automatizada e ajustados dinamicamente, incorporando cenários e projeções."
+    ]},
+    { text:"A partir de que base o cronograma de desembolso é construído?", options:[
+      "Não existe cronograma; os desembolsos são decididos mês a mês, sem planejamento prévio.",
+      "O cronograma é construído a partir do orçamento autorizado, sem considerar a disponibilidade de caixa.",
+      "O cronograma parte de uma previsão de caixa, com base na curva histórica de execução.",
+      "A previsão de caixa é reconciliada periodicamente com o orçamento e com o realizado.",
+      "A previsão parte do caixa e é reconciliada de forma automatizada com orçamento e execução, de forma contínua."
+    ]},
+    { text:"Qual é o horizonte da previsão de caixa utilizada?", options:[
+      "Não há previsão de caixa estruturada além da necessidade imediata.",
+      "Existe previsão apenas de curto prazo (mensal), sem visão de médio ou longo prazo.",
+      "Existe previsão de curto e médio prazo, atualizada periodicamente.",
+      "Existem previsões de curto, médio e longo prazo, com propósitos distintos e integradas.",
+      "As previsões cobrem múltiplos horizontes e são refinadas em modo rolling, com maior resolução conforme a data se aproxima."
+    ]},
+    { text:"Como a incerteza das projeções é tratada?", options:[
+      "A incerteza não é tratada; trabalha-se com um único valor estimado, sem margem.",
+      "A incerteza é absorvida de forma informal, sem método definido.",
+      "Usa-se uma margem ou premissa conservadora fixa para absorver desvios.",
+      "Usam-se análise de cenários (base, otimista, pessimista) e premissas calibradas por risco.",
+      "Usam-se modelos estatísticos com intervalos de confiança e testes de estresse."
+    ]}
+  ]},
+  { key:"dados", name:"Dados e Tecnologia", questions:[
+    { text:"Como as informações financeiras e orçamentárias são consolidadas hoje?", options:[
+      "As informações estão dispersas entre áreas, sem uma fonte única ou consolidada.",
+      "Existem planilhas isoladas por área ou órgão, sem integração entre elas.",
+      "Existe uma base única, consolidada manualmente em planilha, atualizada periodicamente.",
+      "As bases estão integradas em um painel, com atualização periódica a partir de fontes estruturadas.",
+      "A integração é automatizada e atualizada continuamente, sem consolidação manual."
+    ]},
+    { text:"Qual a frequência de atualização da previsão e do acompanhamento?", options:[
+      "Não há atualização regular; o acompanhamento ocorre apenas sob demanda.",
+      "A atualização é mensal ou eventual, conforme a necessidade.",
+      "A atualização é mensal e sistemática, em rotina definida.",
+      "A atualização é semanal, apoiada por bases estruturadas.",
+      "A atualização é diária ou em tempo real, de forma automatizada."
+    ]},
+    { text:"Existe painel ou ferramenta de acompanhamento da execução financeira?", options:[
+      "Não existe painel; o acompanhamento é feito sob demanda, quando necessário.",
+      "Existem relatórios pontuais, gerados manualmente quando solicitados.",
+      "Existe um painel estático, atualizado manualmente em intervalos regulares.",
+      "Existe um painel com atualização automatizada e visões por órgão, fonte e tipo de despesa.",
+      "Existe um painel preditivo, com atualização em tempo real e alertas automáticos de risco."
+    ]},
+    { text:"Qual o nível de automação do cálculo dos limites?", options:[
+      "O cálculo é feito manualmente, sem apoio de ferramentas específicas.",
+      "O cálculo é feito em planilha, com fórmulas básicas e alto esforço manual.",
+      "O cálculo é estruturado em planilha, com lógica consolidada e menor esforço manual.",
+      "O cálculo é parcialmente automatizado, atualizado a partir de bases estruturadas.",
+      "O cálculo é totalmente automatizado, integrado a todas as fontes relevantes."
+    ]}
+  ]},
+  { key:"liquidez", name:"Gestão de Liquidez", questions:[
+    { text:"Como é definida a reserva de segurança (colchão / buffer) de caixa?", options:[
+      "Não existe reserva definida; o caixa é usado até o limite disponível a cada momento.",
+      "Existe uma noção informal de colchão, mas sem cálculo ou critério definido.",
+      "A reserva é calculada por um percentual fixo ou regra simples, definida uma vez.",
+      "A reserva é calibrada periodicamente conforme o risco e a volatilidade observados.",
+      "A reserva é ajustada dinamicamente, com base em simulações estatísticas e testes de estresse."
+    ]},
+    { text:"Existe previsibilidade sobre os períodos críticos de caixa ao longo do ano?", options:[
+      "Não; os apertos de caixa só são percebidos quando já estão acontecendo.",
+      "Há uma percepção informal dos meses mais difíceis, sem análise estruturada.",
+      "Os períodos críticos são identificados com base na curva histórica de execução.",
+      "Os períodos críticos são projetados e monitorados ao longo do exercício.",
+      "Os riscos de liquidez são projetados com antecedência e disparam alertas automáticos."
+    ]},
+    { text:"Como o risco de liquidez se relaciona com o cumprimento da meta fiscal?", options:[
+      "As duas coisas não são analisadas de forma conjunta.",
+      "Há consciência da relação, mas sem análise integrada entre caixa e meta.",
+      "Caixa e meta fiscal são analisados juntos na definição dos limites.",
+      "A execução respeita formalmente o limite mais restritivo entre caixa e meta.",
+      "A trajetória de meta e de liquidez é monitorada de forma integrada e prospectiva."
+    ]},
+    { text:"O Estado utiliza instrumentos financeiros para gerir o caixa?", options:[
+      "Não há qualquer gestão ativa; trabalha-se apenas com o saldo disponível.",
+      "Há apenas aplicação passiva do saldo, sem estratégia definida.",
+      "Há gestão básica da aplicação do caixa, com algum critério de rentabilidade e liquidez.",
+      "Há gestão ativa do caixa, alinhando aplicações ao cronograma de desembolso.",
+      "Há gestão ativa de liquidez integrada à estratégia de dívida, com uso de instrumentos de curto prazo."
+    ]}
+  ]},
+  { key:"governanca", name:"Governança e Processos", questions:[
+    { text:"Quem é responsável pela previsão de caixa e como as áreas se articulam?", options:[
+      "Não há responsável claro; a previsão, quando existe, é feita de forma dispersa.",
+      "O Tesouro faz sozinho, sem articulação estruturada com outras áreas.",
+      "O Tesouro faz a previsão com insumos periódicos das áreas de receita e despesa.",
+      "Há papéis definidos e troca regular de dados entre Tesouro, receita e despesa.",
+      "A previsão é uma função coordenada, com fluxos de dados formalizados entre as áreas."
+    ]},
+    { text:"Existe integração entre a gestão de caixa e a gestão da dívida do Estado?", options:[
+      "As duas funções operam de forma totalmente separada, sem comunicação.",
+      "Há contato pontual, mas nenhuma articulação estruturada.",
+      "Há troca de informações relevante entre as áreas de caixa e de dívida.",
+      "As decisões de caixa consideram o perfil e o cronograma da dívida.",
+      "Caixa e dívida são geridos de forma integrada, como uma função coordenada."
+    ]},
+    { text:"Existe normativo (decreto, lei ou manual) que formalize a Programação Financeira?", options:[
+      "Não existe nenhum normativo ou documento formal sobre o tema.",
+      "Há discussões iniciais sobre a necessidade de formalização, mas nenhum documento produzido.",
+      "Existe uma minuta ou documento inicial em elaboração ou recém-aprovado.",
+      "Existe normativo formalizado e em vigor, com manual de referência para as equipes.",
+      "O normativo é revisado periodicamente e plenamente incorporado à rotina institucional."
+    ]},
+    { text:"Há ritos e processo de revisão periódica dos limites e da execução?", options:[
+      "Não há revisão periódica; ajustes ocorrem apenas quando surge um problema.",
+      "Existem revisões ocasionais, sem periodicidade ou método definido.",
+      "Existe uma revisão mensal ou periódica, ainda realizada de forma manual.",
+      "A revisão periódica é estruturada, com ritos, indicadores e responsáveis definidos.",
+      "A revisão é contínua, apoiada por alertas automáticos e indicadores em tempo real."
+    ]}
+  ]},
+  { key:"cultura", name:"Cultura e Conhecimento", questions:[
+    { text:"O conhecimento sobre Programação Financeira depende de pessoas específicas ou está documentado?", options:[
+      "O conhecimento está concentrado em poucas pessoas e se perde a cada troca de equipe.",
+      "Existem registros informais e dispersos, mas nenhuma documentação consolidada.",
+      "Existe documentação inicial (manual ou nota técnica), ainda pouco disseminada.",
+      "A documentação está consolidada e é usada como referência formal pelas equipes.",
+      "O conhecimento está institucionalizado e é independente de qualquer pessoa específica."
+    ]},
+    { text:"Qual o perfil de atuação do Tesouro na gestão financeira?", options:[
+      "Perfil essencialmente operacional: recebe pedidos e paga conforme o caixa do momento.",
+      "Perfil operacional, com tentativas pontuais de planejamento.",
+      "Perfil em transição: começa a planejar com base em critérios técnicos.",
+      "Perfil tático: planeja o desembolso e antecipa pressões de caixa.",
+      "Perfil estratégico: orienta a execução pela meta fiscal e pela capacidade financeira, de forma antecipatória."
+    ]},
+    { text:"As decisões financeiras são tomadas com base em dados ou em julgamento individual?", options:[
+      "Dependem principalmente da experiência e do julgamento de quem está na função.",
+      "Há alguma consulta a dados, mas a decisão final ainda é predominantemente individual.",
+      "São orientadas por critérios técnicos definidos, com apoio de dados estruturados.",
+      "Seguem sistematicamente os critérios do modelo, com dados como base principal.",
+      "São amplamente apoiadas por dados e modelos, com intervenção humana só em exceções."
+    ]},
+    { text:"Existe capacitação e disseminação do conhecimento entre equipes e gestões?", options:[
+      "Não existe capacitação formal nem rotina de transmissão de conhecimento.",
+      "Há orientações e repasses informais, dependentes de iniciativa individual.",
+      "Existe capacitação inicial estruturada, aplicada quando o modelo é implementado.",
+      "Existe capacitação periódica e processo formal de transição entre equipes.",
+      "Existe um programa contínuo de capacitação, integrado à gestão do conhecimento institucional."
+    ]}
+  ]}
+];
+
+const LEVELS = {
+  1:{name:"Inicial", tag:"Reativo", desc:"A gestão financeira funciona sob pressão do pagamento imediato. Não há metodologia formal nem previsão de caixa estruturada, e as decisões dependem do julgamento individual de quem ocupa a função. O Tesouro atua como uma pagadoria, reagindo a pedidos sem critério padronizado."},
+  2:{name:"Emergente", tag:"Primeiros passos", desc:"O problema já é reconhecido e há tentativas pontuais de organização, mas o planejamento ainda parte do orçamento, não do caixa. A previsão é de curto prazo, e o conhecimento é disperso e dependente de esforços isolados."},
+  3:{name:"Estruturado", tag:"Metodologia definida", desc:"Existe uma metodologia formal de cálculo de limites e uma previsão de caixa baseada na curva histórica, com critérios técnicos claros. A execução ainda depende fortemente de planilhas e de atualização manual."},
+  4:{name:"Gerenciado", tag:"Integrado e monitorado", desc:"As bases estão integradas, há previsão em múltiplos horizontes, papéis de governança formalizados e ritos de revisão. Caixa e meta fiscal são analisados de forma conjunta, e a gestão passa a ser antecipatória."},
+  5:{name:"Otimizado", tag:"Preditivo e autônomo", desc:"O cálculo e a previsão são automatizados, com modelos estatísticos, testes de estresse e gestão de liquidez integrada à dívida. O conhecimento é institucionalizado, e a Programação Financeira funciona como ferramenta estratégica contínua."}
+};
+
+const accWrap = document.getElementById('levels-accordion');
+[1,2,3,4,5].forEach(n=>{
+  const L=LEVELS[n];
+  const div=document.createElement('div');
+  div.className='lvl';
+  div.innerHTML =
+    '<div class="lvl-head" onclick="this.parentNode.classList.toggle(\'open\')">'+
+      '<div class="lvl-num">'+n+'</div>'+
+      '<div><div class="lvl-ttl">'+L.name+'</div><div class="lvl-tag">'+L.tag+'</div></div>'+
+      '<div class="lvl-chev">▶</div>'+
+    '</div>'+
+    '<div class="lvl-body"><div class="lvl-inner">'+L.desc+'</div></div>';
+  accWrap.appendChild(div);
+});
+
+function nav(id){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.getElementById('pg-'+id).classList.add('on');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('tab-'+id).classList.add('on');
+  if(id==='quiz' && !document.querySelector('#q-opts .opt')) renderQ();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+const FLAT=[];
+DIMENSIONS.forEach(dim=>dim.questions.forEach((q,qi)=>FLAT.push({dimKey:dim.key,dimName:dim.name,qi,text:q.text,options:q.options})));
+let cur=0; const answers={};
+const aKey=it=>it.dimKey+"-"+it.qi;
+
+function startQuiz(){ cur=0; nav('quiz'); renderQ(); }
+
+function renderQ(){
+  const it=FLAT[cur];
+  document.getElementById('q-dim').textContent=it.dimName;
+  document.getElementById('q-dim-step').textContent=it.dimName;
+  document.getElementById('q-count').textContent="Pergunta "+(cur+1)+" de "+FLAT.length;
+  document.getElementById('q-text').textContent=it.text;
+  document.getElementById('prog-fill').style.width=((cur/FLAT.length)*100)+"%";
+  const wrap=document.getElementById('q-opts'); wrap.innerHTML="";
+  const sel=answers[aKey(it)];
+  it.options.forEach((txt,i)=>{
+    const lv=i+1;
+    const d=document.createElement('div');
+    d.className='opt'+(sel===lv?' sel':'');
+    d.innerHTML='<div class="lv">'+lv+'</div><div class="ot">'+txt+'</div>';
+    d.onclick=()=>{ answers[aKey(it)]=lv; renderQ(); };
+    wrap.appendChild(d);
+  });
+  document.getElementById('btn-back').style.visibility=cur===0?'hidden':'visible';
+  const nb=document.getElementById('btn-next');
+  nb.disabled=!sel;
+  nb.textContent=cur===FLAT.length-1?'Ver resultado →':'Avançar →';
+}
+function nextQ(){ if(cur<FLAT.length-1){cur++;renderQ();}else compute(); }
+function prevQ(){ if(cur>0){cur--;renderQ();} }
+function restart(){ for(const k in answers)delete answers[k]; cur=0; document.getElementById('tab-result').disabled=true; nav('intro'); }
+
+function compute(){
+  const dl={};
+  DIMENSIONS.forEach(dim=>{
+    const vals=dim.questions.map((q,qi)=>answers[dim.key+"-"+qi]);
+    dl[dim.key]=Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
+  });
+  const overall=Math.min(...Object.values(dl));
+  const weak=Object.keys(dl).filter(k=>dl[k]===overall);
+  const L=LEVELS[overall];
+  document.getElementById('r-num').textContent=overall;
+  document.getElementById('r-name').textContent=L.name;
+  document.getElementById('r-tag').textContent=L.tag.toUpperCase();
+  document.getElementById('r-desc').textContent=L.desc;
+  const bk=document.getElementById('r-break'); bk.innerHTML="";
+  DIMENSIONS.forEach(dim=>{
+    const lv=dl[dim.key], isW=weak.includes(dim.key);
+    const row=document.createElement('div');
+    row.className='db-row';
+    row.innerHTML=
+      '<div class="db-name">'+dim.name+(isW?'<span class="flag">DEFINE O NÍVEL</span>':'')+'</div>'+
+      '<div class="db-track"><div class="db-fill" style="width:'+(lv/5*100)+'%;background:'+(isW?'var(--dn)':'var(--ac)')+'"></div></div>'+
+      '<div class="db-lv">'+lv+'/5</div>';
+    bk.appendChild(row);
+  });
+  document.getElementById('tab-result').disabled=false;
+  nav('result');
+}
+</script>
+</body>
+</html>
